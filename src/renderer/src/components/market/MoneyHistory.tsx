@@ -4,6 +4,7 @@ import { exactAmount } from "../../../../vendor/agenc-wallet/format.js";
 import type { HistoryRow, MoneyMethods } from "../../../../vendor/agenc-wallet/money-operations.js";
 import type { JobView, Money } from "../../../../vendor/agenc-wallet/types.js";
 import { Dollars } from "./DollarsFirst.js";
+import { plural } from "./parts.js";
 
 /** A history row's kind in plain words. */
 const KIND_WORDS: Record<HistoryRow["kind"] | "credit" | "collection", string> = {
@@ -235,6 +236,7 @@ function HistoryPage(first: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { rows, gaps, next, query } = older ?? first;
+  const entries = joinTransfers(rows);
 
   async function loadOlder() {
     if (!next) return;
@@ -253,7 +255,9 @@ function HistoryPage(first: Props) {
     {/* rt13-a bug 4: never a history that disagrees with Home without saying so. */}
     {first.catchingUp && !older && <p role="status">Still catching up. The newest moves of money can take a few seconds to show here.</p>}
     {gaps.map(g => <div key={g.account + g.message}><p>{g.message}</p><details className="market-details"><summary>Details</summary>Account {g.account}</details></div>)}
-    <ul>{joinTransfers(rows).map((r) => "pair" in r
+    {/* Always there, so a screen reader hears the new number after Older and Latest. */}
+    <p className="market-muted" role="status">{plural(entries.length, "entry", "entries")} on this page</p>
+    <ul>{entries.map((r) => "pair" in r
       ? <TransferEntry key={r.pair[0].account + r.pair[0].signature} pair={r.pair} amount={first.amount} onReceipt={first.onReceipt}/>
       : <HistoryEntry key={r.account + r.signature} row={r} amount={first.amount} onReceipt={first.onReceipt}/>)}</ul>
     {next && <button disabled={busy} onClick={() => void loadOlder()}>Older</button>}
